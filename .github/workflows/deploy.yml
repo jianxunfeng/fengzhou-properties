@@ -1,0 +1,48 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Build Web App
+        run: npx expo export --platform web --output-dir dist3
+
+      - name: Generate Map Data
+        run: npx tsx gen-data.ts && cp dist/properties.json dist3/
+
+      - name: Copy Static Assets
+        run: |
+          cp public/map.html dist3/
+          cp public/leaflet.min.js dist3/
+          cp public/leaflet.css dist3/
+          cp public/doc-001.html dist3/
+          cp public/doc-002.html dist3/
+          cp public/manifest.json dist3/
+          cp public/sw.js dist3/
+
+      - name: Generate PWA Icons
+        run: node generate-icons.js
+
+      - name: Inject PWA Tags
+        run: node inject-pwa.js
+
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist3

@@ -1,0 +1,22 @@
+{
+  "name": "风舟房源",
+  "short_name": "风舟房源",
+  "description": "长春市房产信息平台 - 安家·安心",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F6F4",
+  "theme_color": "#1E2A3A",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

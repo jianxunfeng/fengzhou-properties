@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist2/
+dist3/
+.expo/
+*.log
+.DS_Store
+Thumbs.db
+~$*.xlsx

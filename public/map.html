@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>风舟房源地图</title>
+  <link rel="stylesheet" href="leaflet.css" />
+  <style>
+    * { margin: 0; padding: 0; }
+    html, body { width: 100vw; height: 100vh; overflow: hidden; }
+    #map { width: 100%; height: 100%; }
+    .leaflet-popup-content { font-size: 13px; line-height: 1.8; min-width: 160px; }
+    .popup-btn {
+      display: inline-block; margin-top: 6px; padding: 5px 14px;
+      background: #1a3a5c; color: #fff; border: none; border-radius: 14px;
+      cursor: pointer; font-size: 12px; font-weight: 500;
+    }
+    .popup-btn:hover { background: #2a5a8c; }
+    .floating-back {
+      position: fixed; top: 16px; left: 16px; z-index: 9999;
+      display: flex; align-items: center; gap: 4px;
+      background: rgba(255,255,255,0.95); padding: 8px 14px;
+      border-radius: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      cursor: pointer; font-size: 14px; font-weight: 500; color: #1a3a5c;
+      text-decoration: none; border: 1px solid #e0e0e0;
+    }
+    .floating-back:hover { background: #fff; }
+    .community-label {
+      background: rgba(26,58,92,0.9); color: #fff; border: none; border-radius: 10px;
+      padding: 2px 8px; font-size: 11px; font-weight: 500; white-space: nowrap;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    }
+    .community-label::before { display: none; }
+  </style>
+</head>
+<body>
+  <div class="floating-back" onclick="location.href='/'">← 返回首页</div>
+  <div id="map"></div>
+  <script src="leaflet.min.js"></script>
+  <script>
+    // 深蓝色精致标记图标（内联 SVG，零外部依赖）
+    var deepBlueIcon = L.divIcon({
+      html: '<svg width="36" height="46" viewBox="0 0 36 46" xmlns="http://www.w3.org/2000/svg">' +
+        '<defs><filter id="shadow"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.3"/></filter></defs>' +
+        '<g filter="url(#shadow)">' +
+        '<path d="M18 2C9.2 2 2 9.2 2 18c0 13 16 26 16 26s16-13 16-26C34 9.2 26.8 2 18 2z" fill="#1a3a5c" stroke="#0f2440" stroke-width="1.2"/>' +
+        '<circle cx="18" cy="17" r="6.5" fill="#fff" opacity="0.95"/>' +
+        '<text x="18" y="20.5" text-anchor="middle" font-size="10" font-weight="bold" fill="#1a3a5c">¥</text>' +
+        '</g></svg>',
+      iconSize: [36, 46],
+      iconAnchor: [18, 46],
+      popupAnchor: [0, -46],
+      className: ''
+    });
+
+    var center = [43.8628, 125.3235];
+    var map = L.map('map', { attributionControl: false, zoomControl: true }).setView(center, 12);
+
+    L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', {
+      subdomains: '1234',
+      maxZoom: 18
+    }).addTo(map);
+
+    function navToCommunity(name) {
+      location.href = '/properties?community=' + encodeURIComponent(name) + '&from=map';
+    }
+
+    // 加载房源数据
+    fetch('/properties.json')
+      .then(function(r) { return r.json(); })
+      .then(function(properties) {
+        var groups = {};
+        properties.forEach(function(p) {
+          if (p.status !== '在售') return;
+          var key = p.communityName;
+          if (!groups[key]) {
+            groups[key] = { count: 0, lat: p.latitude, lng: p.longitude, district: p.district };
+          }
+          groups[key].count++;
+        });
+
+        Object.keys(groups).forEach(function(name) {
+          var g = groups[name];
+          // 用 data 属性传递小区名，避免 onclick 字符串转义问题
+          var html = '<div><b>' + name + '</b><br/>' +
+            g.district + '<br/>' +
+            '<span style="color:#1a3a5c;font-weight:bold;font-size:14px">' + g.count + '套在售</span><br/>' +
+            '<button class="popup-btn" data-community="' + name.replace(/"/g, '&quot;') + '">📋 查看该小区房源</button>' +
+            '</div>';
+          L.marker([g.lat, g.lng], { icon: deepBlueIcon })
+            .bindPopup(html)
+            .bindTooltip(name, { permanent: true, direction: 'top', offset: [0, -40], className: 'community-label' })
+            .addTo(map);
+        });
+
+        // 全局事件委托：捕获弹窗内按钮点击
+        document.addEventListener('click', function(e) {
+          if (e.target.classList.contains('popup-btn')) {
+            var community = e.target.getAttribute('data-community');
+            if (community) navToCommunity(community);
+          }
+        });
+      });
+  </script>
+</body>
+</html>
